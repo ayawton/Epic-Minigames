@@ -16,7 +16,7 @@ MAIN ENDP
 
 ; Pull in shared helpers and game modules
 INCLUDE snake.inc
-INCLUDE tic-tac-toe.inc
-INCLUDE space-shooter.inc
+INCLUDE ttt.inc
+INCLUDE spshoot.inc
 
 END MAIN

@@ -144,9 +144,17 @@ TTT_DRAW PROC
     MOV AH, 09H
     INT 21H
 
-    MOV DL, TTT_TURN
-    MOV AH, 02H
-    INT 21H
+    MOV AL, TTT_TURN
+    MOV BL, 0CH
+    CMP AL, 'X'
+    JE TTT_PRINT_HUD_TURN
+    MOV BL, 0BH
+
+    TTT_PRINT_HUD_TURN:
+        MOV AH, 09H
+        MOV BH, 00H
+        MOV CX, 1
+        INT 10H
 
     LEA SI, TTT_BOARD
     MOV DH, 8
@@ -159,9 +167,30 @@ TTT_DRAW PROC
         MOV CX, 3
 
     TTT_DRAW_COL:
-        MOV DL, [SI]
-        MOV AH, 02h
-        INT 21h
+        MOV AL, [SI]
+        MOV BL, 07H
+
+        CMP AL, 'X'
+        JNE TTT_CHECK_O_COLOR
+        MOV BL, 0Ch             ; Light Red for 'X'
+        JMP TTT_PRINT_CELL
+
+        TTT_CHECK_O_COLOR:
+            CMP AL, 'O'
+            JNE TTT_PRINT_CELL
+            MOV BL, 0Bh         ; Light Cyan for 'O'
+
+        TTT_PRINT_CELL:
+            PUSH CX
+            MOV AH, 09h             ; BIOS write char with color attribute
+            MOV BH, 00h
+            MOV CX, 1
+            INT 10h
+            POP CX
+
+            MOV DL, AL              ; Advance cursor 1 column forward
+            MOV AH, 02h
+            INT 21h
 
         CMP CX, 1
         JE TTT_SKIP_SEP
