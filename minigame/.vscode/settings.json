@@ -1,0 +1,15 @@
+﻿{
+    "masmtasm.ASM.emulator":  "dosbox",
+    "masmtasm.ASM.mode":  "workspace",
+    "masmtasm.dosbox.run":  "keep",
+    "vscode-dosbox.command.dosbox":  "C:\\Users\\Xyan\\.vscode\\extensions\\xsro.vscode-dosbox-0.1.8-win32-x64\\emu\\dosbox\\win\\DOSBox.exe",
+    "masmtasm.dosbox.config":  {
+                                   "sdl.windowresolution":  "1024x640",
+                                   "sdl.output":  "opengl",
+                                   "sdl.priority":  "higher,normal",
+                                   "sblaster.sbtype":  "sb16",
+                                   "sblaster.sbbase":  "220",
+                                   "sblaster.irq":  "7",
+                                   "sblaster.dma":  "1"
+                               }
+}

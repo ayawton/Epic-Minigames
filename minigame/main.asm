@@ -166,6 +166,8 @@ HUB_INIT_SCREEN ENDP
 ; Startup title reveal and loading bar (~5 seconds total). Any key skips.
 HUB_INTRO PROC
     CALL HUB_INIT_SCREEN
+    CALL HGA_START                 ; Voice plays alongside the animation
+    CALL HGA_DRAW_STATUS           ; Explain missing file/hardware on screen
     MOV DH, 19
     MOV DL, 27
     MOV BL, HUB_ATTR_DIM
@@ -253,6 +255,7 @@ HUB_INTRO_FILL:
     MOV CX, 6
     CALL UTL_DELAY
 HUB_INTRO_DONE:
+    CALL HGA_STOP                  ; Also stops audio immediately when skipped
     ; Menu initialization clears the screen and consumes the skip key.
     RET
 HUB_INTRO ENDP
@@ -694,8 +697,14 @@ HUB_TEXT ENDP
 
 ; Pull in shared helpers and game modules
 INCLUDE utils.asm
+INCLUDE intaud.inc
 INCLUDE snake.inc
 INCLUDE ttt.inc
 INCLUDE spshoot.inc
 
+; End markers used to retain all EXE segments when allocating audio memory.
+.DATA
+HGA_DATA_END LABEL BYTE
+.CODE
+HGA_CODE_END LABEL BYTE
 END MAIN
