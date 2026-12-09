@@ -8,6 +8,7 @@
 MAIN PROC
     MOV AX, @DATA
     MOV DS, AX
+    CALL GW_START
 
 EXIT_PROG:
     MOV AH, 4Ch
@@ -17,6 +18,6 @@ MAIN ENDP
 ; Pull in shared helpers and game modules
 INCLUDE snake.inc
 INCLUDE tic-tac-toe.inc
-INCLUDE space-shooter.inc
+INCLUDE spshoot.inc
 
 END MAIN
