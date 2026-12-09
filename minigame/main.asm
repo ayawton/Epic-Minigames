@@ -54,6 +54,19 @@
     HUB_CTRLS       DW OFFSET HUB_CTRL_0, OFFSET HUB_CTRL_1
                     DW OFFSET HUB_CTRL_2, OFFSET HUB_CTRL_3
 
+    HUB_INTRO_ROW0 DB '#   # ##### #   # ####  #   #        ####  ###  #   # #####  ####', 0
+    HUB_INTRO_ROW1 DB '#   # #     ##  # #   #  # #        #     #   # ## ## #     #    ', 0
+    HUB_INTRO_ROW2 DB '##### ####  # # # ####    #         # ### ##### # # # ####   ### ', 0
+    HUB_INTRO_ROW3 DB '#   # #     #  ## #  #    #         #   # #   # #   # #         #', 0
+    HUB_INTRO_ROW4 DB '#   # ##### #   # #   #   #          #### #   # #   # ##### #### ', 0
+    HUB_INTRO_ROWS DW OFFSET HUB_INTRO_ROW0, OFFSET HUB_INTRO_ROW1, OFFSET HUB_INTRO_ROW2
+                   DW OFFSET HUB_INTRO_ROW3, OFFSET HUB_INTRO_ROW4
+    HUB_INTRO_TITLE DB 'Presents', 0
+    HUB_INTRO_TAG DB 'SMALL GAMES. BIG FUN.', 0
+    HUB_INTRO_COLORS DB 0Bh, 0Bh, 0Fh, 0Eh, 0Dh
+    HUB_INTRO_LOAD DB 'POWERING UP THE ARCADE...', 0
+    HUB_INTRO_SKIP DB '[ PRESS ANY KEY TO SKIP ]', 0
+
     ; --- Marquee Animation Palette & Runtime State ---
     HUB_PULSE_PAL   DB 0Eh, 0Eh, 0Fh, 0Bh      ; Yellow -> White -> Cyan pulse
     HUB_SEL         DB 0                       ; Selected item (0..3)
@@ -64,6 +77,8 @@
 MAIN PROC
     MOV AX, @DATA
     MOV DS, AX
+
+    CALL HUB_INTRO                 ; Play only once at startup
 
 HUB_MENU_START:
     CALL HUB_INIT_SCREEN
@@ -148,6 +163,139 @@ HUB_INIT_SYNC:
 HUB_INIT_SCREEN ENDP
 
 ; ============================================================================
+; Startup title reveal and loading bar (~5 seconds total). Any key skips.
+HUB_INTRO PROC
+    CALL HUB_INIT_SCREEN
+    MOV DH, 19
+    MOV DL, 27
+    MOV BL, HUB_ATTR_DIM
+    MOV SI, OFFSET HUB_INTRO_SKIP
+    CALL HUB_TEXT
+
+    XOR BP, BP
+HUB_INTRO_BIG_ROW:
+    MOV BX, BP
+    SHL BX, 1
+    MOV SI, HUB_INTRO_ROWS[BX]
+    MOV DX, BP
+    MOV DH, DL
+    ADD DH, 6
+    MOV DL, 7                      ; 65-column title centered in 80 columns
+    MOV BX, BP
+    MOV BL, HUB_INTRO_COLORS[BX]
+HUB_INTRO_BIG_CHAR:
+    LODSB
+    OR AL, AL
+    JZ HUB_INTRO_BIG_NEXT
+    CMP AL, '#'
+    JNE HUB_INTRO_BIG_PUT
+    MOV AL, 0DBh
+HUB_INTRO_BIG_PUT:
+    CALL HUB_CELL
+    INC DL
+    JMP HUB_INTRO_BIG_CHAR
+HUB_INTRO_BIG_NEXT:
+    MOV CX, 4
+    CALL UTL_DELAY
+    MOV AH, 01h
+    INT 16h
+    JZ HUB_INTRO_BIG_CONTINUE
+    JMP HUB_INTRO_DONE
+HUB_INTRO_BIG_CONTINUE:
+    INC BP
+    CMP BP, 5
+    JB HUB_INTRO_BIG_ROW
+    MOV DH, 12
+    MOV DL, 36
+    MOV BL, HUB_ATTR_SUB
+    MOV SI, OFFSET HUB_INTRO_TITLE
+    CALL HUB_TEXT
+    MOV DH, 3
+    MOV DL, 30
+    MOV BL, HUB_ATTR_INFO
+    MOV SI, OFFSET HUB_INTRO_TAG
+    CALL HUB_TEXT
+    MOV DH, 14
+    MOV DL, 27
+    MOV BL, HUB_ATTR_INFO
+    MOV SI, OFFSET HUB_INTRO_LOAD
+    CALL HUB_TEXT
+    MOV DH, 16
+    MOV DL, 23
+    MOV BL, HUB_ATTR_BOX
+    MOV AL, '['
+    CALL HUB_CELL
+    MOV DL, 56
+    MOV AL, ']'
+    CALL HUB_CELL
+    MOV DL, 24
+    MOV AL, 0B0h
+    MOV CX, 32
+    CALL HUB_HLINE
+
+    XOR BP, BP
+HUB_INTRO_FILL:
+    CALL HUB_INTRO_SPARKLE
+    MOV DX, BP
+    ADD DL, 24
+    MOV DH, 16
+    MOV BL, HUB_ATTR_FRAME
+    MOV AL, 0DBh
+    CALL HUB_CELL
+    MOV CX, 2                     ; 64 ticks + 20 reveal + 6 pause = ~5 sec
+    CALL UTL_DELAY
+    MOV AH, 01h
+    INT 16h
+    JNZ HUB_INTRO_DONE
+    INC BP
+    CMP BP, 32
+    JB HUB_INTRO_FILL
+    MOV CX, 6
+    CALL UTL_DELAY
+HUB_INTRO_DONE:
+    ; Menu initialization clears the screen and consumes the skip key.
+    RET
+HUB_INTRO ENDP
+
+; Alternate diamond/star lights and pulse the producer credit while loading.
+; Preserve the loading counter BP and the caller's drawing registers.
+HUB_INTRO_SPARKLE PROC
+    PUSH AX
+    PUSH BX
+    PUSH DX
+    PUSH SI
+    MOV BX, BP
+    AND BX, 3
+    MOV BL, HUB_PULSE_PAL[BX]
+    MOV AL, 04h                    ; CP437 diamond
+    TEST BP, 2
+    JZ HUB_INTRO_SPARK_DRAW
+    MOV AL, '*'
+HUB_INTRO_SPARK_DRAW:
+    MOV DH, 5
+    MOV DL, 5
+    CALL HUB_CELL
+    MOV DH, 11
+    MOV DL, 74
+    CALL HUB_CELL
+    XOR AL, 2Eh                    ; Swap diamond (04h) and star (2Ah)
+    MOV DH, 11
+    MOV DL, 5
+    CALL HUB_CELL
+    MOV DH, 5
+    MOV DL, 74
+    CALL HUB_CELL
+    MOV DH, 12
+    MOV DL, 36
+    MOV SI, OFFSET HUB_INTRO_TITLE
+    CALL HUB_TEXT
+    POP SI
+    POP DX
+    POP BX
+    POP AX
+    RET
+HUB_INTRO_SPARKLE ENDP
+
 ; HUB_INPUT - Reads arrow/WASD/number/Enter keys
 ; Returns: AL = 0 (stay), 1 (launch HUB_SEL), 2 (exit to DOS)
 ; ============================================================================
