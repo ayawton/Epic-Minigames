@@ -34,7 +34,7 @@
     ; --- Selectable Menu Items (4 fixed-width 63-char rows, cols 9..71) ---
     HUB_OPT_0       DB '  [1] SNAKE II        - Nokia 3310 Monochrome LCD Classic      ', 0
     HUB_OPT_1       DB '  [2] TIC-TAC-TOE     - 2-Player X vs O Strategy Duel          ', 0
-    HUB_OPT_2       DB '  [3] SPACEWAR        - Galactica Arcade Wave Shooter          ', 0
+    HUB_OPT_2       DB '  [3] SPACEWAR        - Galaga-Style Formation Shooter          ', 0
     HUB_OPT_3       DB '  [4] EXIT TO DOS     - Power Off Arcade Cabinet               ', 0
     HUB_OPTS        DW OFFSET HUB_OPT_0, OFFSET HUB_OPT_1
                     DW OFFSET HUB_OPT_2, OFFSET HUB_OPT_3
@@ -42,7 +42,7 @@
     ; --- Cartridge Preview Descriptions & Controls (per selected item) ---
     HUB_DESC_0      DB 'Nokia 3310 classic! Eat apples, grow longer, avoid walls/self.', 0
     HUB_DESC_1      DB 'Classic 3x3 grid duel! Take turns placing X and O to win.     ', 0
-    HUB_DESC_2      DB 'Defend Earth in 80x50 VGA text mode against alien waves!      ', 0
+    HUB_DESC_2      DB 'Blast formations, dodge diving aliens and enemy fire!       ', 0
     HUB_DESC_3      DB 'Shut down the 8086 Arcade Cabinet and return cleanly to DOS.  ', 0
     HUB_DESCS       DW OFFSET HUB_DESC_0, OFFSET HUB_DESC_1
                     DW OFFSET HUB_DESC_2, OFFSET HUB_DESC_3
