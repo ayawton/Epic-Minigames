@@ -16,8 +16,9 @@ EXIT_PROG:
 MAIN ENDP
 
 ; Pull in shared helpers and game modules
+INCLUDE utils.asm
 INCLUDE snake.inc
-INCLUDE tic-tac-toe.inc
+INCLUDE ttt.inc
 INCLUDE spshoot.inc
 
 END MAIN
