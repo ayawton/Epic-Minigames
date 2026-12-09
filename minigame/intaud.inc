@@ -3,6 +3,7 @@
 ; Tries ports 220h/240h, DMA 1. Reports startup failures on the intro.
 .DATA
 HGA_FILE DB 'HENRY.RAW',0
+HGA_PATH DB 128 DUP (0)
 HGA_HANDLE DW 0FFFFh
 HGA_ALLOC DW 0
 HGA_BUFFER DW 0
@@ -12,7 +13,7 @@ HGA_PIC DB 0
 HGA_STATUS DB 1
 HGA_MSG_OK DB 'VOICE: playback started (Sound Blaster).',0
 HGA_MSG_CARD DB 'VOICE: no Sound Blaster detected at 220h or 240h.',0
-HGA_MSG_FILE DB 'VOICE: cannot open HENRY.RAW in the working folder.',0
+HGA_MSG_FILE DB 'VOICE: keep HENRY.RAW beside MAIN.EXE or in the working folder.',0
 HGA_MSG_MEM DB 'VOICE: not enough DOS memory for the audio buffer.',0
 HGA_MSG_READ DB 'VOICE: HENRY.RAW is incomplete or could not be read.',0
 HGA_MSG_DSP DB 'VOICE: Sound Blaster did not accept playback commands.',0
@@ -74,7 +75,11 @@ HGA_OPEN PROC
     RET
 HGA_FOUND:
     MOV HGA_STATUS, 2
-    MOV DX, OFFSET HGA_FILE
+    CALL HGA_AUDIO_PATH            ; Prefer HENRY.RAW beside the running EXE
+    MOV AX, 3D00h
+    INT 21h
+    JNC HGA_FILE_OPEN
+    MOV DX, OFFSET HGA_FILE         ; Fallback for runners with no EXE path
     MOV AX, 3D00h
     INT 21h
     JNC HGA_FILE_OPEN
@@ -171,6 +176,78 @@ HGA_LENGTH_HIGH:
 HGA_PLAY_FAILED:
     RET
 HGA_OPEN ENDP
+
+; DOS 3+ stores the executable's full path after the PSP environment strings.
+; Return DS:DX pointing to its directory + HENRY.RAW; use relative name if absent.
+; No username, drive letter, or installation directory is embedded in the game.
+HGA_AUDIO_PATH PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH SI
+    PUSH DI
+    PUSH ES
+    MOV DX, OFFSET HGA_FILE
+    MOV AH, 62h
+    INT 21h
+    MOV ES, BX
+    MOV AX, ES:[2Ch]
+    OR AX, AX
+    JNZ HGA_PATH_HAVE_ENV
+    JMP HGA_PATH_DONE
+HGA_PATH_HAVE_ENV:
+    MOV ES, AX
+    XOR SI, SI
+    MOV CX, 7FFFh
+HGA_PATH_ENV:
+    CMP WORD PTR ES:[SI], 0
+    JE HGA_PATH_ENV_END
+    INC SI
+    LOOP HGA_PATH_ENV
+    JMP HGA_PATH_DONE
+HGA_PATH_ENV_END:
+    ADD SI, 2
+    CMP WORD PTR ES:[SI], 1
+    JNE HGA_PATH_DONE
+    ADD SI, 2
+    MOV DI, OFFSET HGA_PATH
+    XOR BX, BX                     ; Last directory separator in output
+    MOV CX, 117                    ; Leave room for HENRY.RAW and its terminator
+HGA_PATH_COPY:
+    MOV AL, ES:[SI]
+    INC SI
+    OR AL, AL
+    JZ HGA_PATH_APPEND
+    MOV [DI], AL
+    INC DI
+    CMP AL, 5Ch                    ; DOS directory separator
+    JNE HGA_PATH_COPY_NEXT
+    MOV BX, DI
+HGA_PATH_COPY_NEXT:
+    LOOP HGA_PATH_COPY
+    JMP HGA_PATH_DONE              ; Too long; use the working-folder fallback
+HGA_PATH_APPEND:
+    OR BX, BX
+    JZ HGA_PATH_DONE
+    MOV DI, BX
+    MOV SI, OFFSET HGA_FILE
+HGA_PATH_NAME:
+    MOV AL, [SI]
+    INC SI
+    MOV [DI], AL
+    INC DI
+    OR AL, AL
+    JNZ HGA_PATH_NAME
+    MOV DX, OFFSET HGA_PATH
+HGA_PATH_DONE:
+    POP ES
+    POP DI
+    POP SI
+    POP CX
+    POP BX
+    POP AX
+    RET
+HGA_AUDIO_PATH ENDP
 
 ; Retain every code/data/stack paragraph before returning unused EXE memory.
 HGA_SHRINK PROC
